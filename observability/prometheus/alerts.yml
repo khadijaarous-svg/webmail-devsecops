@@ -1,0 +1,38 @@
+groups:
+  - name: webmail
+    rules:
+      - alert: WebmailDown
+        expr: probe_success{job="webmail"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Webmail indisponible"
+          description: "La sonde HTTP du Webmail échoue depuis plus de 30 secondes."
+
+      - alert: WebmailSlowResponse
+        expr: probe_duration_seconds{job="webmail"} > 1
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Temps de réponse élevé"
+          description: "Le Webmail répond en plus d'une seconde depuis plus d'une minute."
+
+      - alert: HighCPU
+        expr: 100 - (avg(rate(node_cpu_seconds_total{mode="idle"}[1m])) * 100) > 60
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "CPU élevé"
+          description: "Utilisation CPU de la VM Docker supérieure à 60 % depuis plus d'une minute."
+
+      - alert: HighMemory
+        expr: 100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) > 85
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Mémoire élevée"
+          description: "Utilisation RAM de la VM Docker supérieure à 85 % depuis plus de 2 minutes."
