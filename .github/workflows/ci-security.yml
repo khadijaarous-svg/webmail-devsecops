@@ -36,3 +36,34 @@ jobs:
         with:
           name: semgrep-report
           path: semgrep.sarif
+
+  sca:
+    name: SCA (Trivy fs)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Trivy filesystem scan
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret
+          severity: CRITICAL,HIGH
+          format: table
+          exit-code: '1'
+
+  image:
+    name: Image scan (Trivy)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t webmail-devsecops/roundcube:ci ./app
+      - name: Trivy image scan (rapport)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: webmail-devsecops/roundcube:ci
+          format: table
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '0'
