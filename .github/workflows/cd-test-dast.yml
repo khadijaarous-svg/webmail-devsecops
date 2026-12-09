@@ -1,0 +1,50 @@
+name: CD Test + DAST
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-and-dast:
+    name: Deploy (test) + DAST (ZAP)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create test env file
+        run: |
+          printf 'POSTGRES_USER=roundcube\nPOSTGRES_PASSWORD=ci_test_only_pw\nPOSTGRES_DB=roundcube\n' > .env
+
+      - name: Deploy test environment
+        run: docker compose -f docker-compose.app.yml up -d --build
+
+      - name: Wait for the webmail
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fs -o /dev/null http://localhost:8080/; then echo "webmail ready"; exit 0; fi
+            sleep 5
+          done
+          echo "webmail not ready"; exit 1
+
+      - name: ZAP baseline scan (DAST)
+        run: |
+          mkdir -p zap-out && chmod 777 zap-out
+          docker run --rm --network host -v "$(pwd)/zap-out:/zap/wrk:rw" \
+            ghcr.io/zaproxy/zaproxy:stable zap-baseline.py \
+            -t http://localhost:8080 -r zap-report.html -I
+
+      - name: Upload ZAP report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zap-report
+          path: zap-out/
+
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose -f docker-compose.app.yml logs --tail 80
