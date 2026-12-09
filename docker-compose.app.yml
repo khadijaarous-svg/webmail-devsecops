@@ -17,13 +17,15 @@ services:
         -Dgreenmail.users=alice:alice123@test.local,bob:bob123@test.local
 
   webmail:
-    image: roundcube/roundcubemail:latest-apache
+    build: ./app
+    image: webmail-devsecops/roundcube:dev
     depends_on:
       - db
       - mail
     ports:
       - "8080:80"
     environment:
+      ROUNDCUBEMAIL_PLUGINS: mailaudit
       ROUNDCUBEMAIL_DB_TYPE: pgsql
       ROUNDCUBEMAIL_DB_HOST: db
       ROUNDCUBEMAIL_DB_USER: ${POSTGRES_USER}
