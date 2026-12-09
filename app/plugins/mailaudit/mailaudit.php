@@ -2,7 +2,7 @@
 
 /**
  * mailaudit : plugin d'audit simple pour le projet DevSecOps.
- * VERSION DE DEMONSTRATION : contient des vulnerabilites volontaires.
+ * Version corrigee : entrees validees, sortie echappee, requete preparee.
  */
 class mailaudit extends rcube_plugin
 {
@@ -25,23 +25,18 @@ class mailaudit extends rcube_plugin
         return $args;
     }
 
-    // VULNERABLE : recherche dans les sujets de mails
     public function search()
     {
-        $q = $_GET['q'];
+        $q = rcube_utils::get_input_value('q', rcube_utils::INPUT_GET);
 
-        // 1. XSS reflechi : entree utilisateur renvoyee sans echappement
-        echo 'Resultats pour : ' . $q;
+        // 1. XSS corrige : sortie echappee
+        echo 'Resultats pour : ' . rcube::Q($q);
 
-        // 2. Injection SQL : entree utilisateur concatenee dans la requete
-        $db  = $this->rc->get_dbh();
-        $sql = "SELECT subject FROM messages WHERE subject LIKE '%" . $q . "%'";
-        $db->query($sql);
+        // 2. Injection SQL corrigee : requete preparee (parametre lie)
+        $db = $this->rc->get_dbh();
+        $db->query('SELECT user_id FROM ' . $db->table_name('users') . ' WHERE username LIKE ?', '%' . $q . '%');
 
-        // 3. Injection de commande : entree utilisateur passee au shell
-        if (isset($_GET['ping'])) {
-            system('ping -c 1 ' . $_GET['ping']);
-        }
+        // 3. Injection de commande corrigee : appel au shell supprime
 
         exit;
     }
