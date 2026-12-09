@@ -1,0 +1,10 @@
+title = "Configuration Gitleaks du projet webmail-devsecops"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "mailaudit-api-key"
+description = "Cle API mailaudit codee en dur"
+regex = '''mailaudit_api_key.{1,4}=\s*.[A-Za-z0-9]{16,}'''
+keywords = ["mailaudit_api_key"]
